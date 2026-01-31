@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detective Aash - Mystery Manor Mayhem</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Creepster&family=Nosifer&display=swap');
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { 
+            font-family:'Cinzel',serif; height:100vh; overflow:hidden;
+            background: linear-gradient(rgba(0,0,0,0.9),rgba(20,0,0,0.95)), 
+                        url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=2071&q=80') center/cover no-repeat fixed;
+            color:#fff; text-shadow:2px 2px 4px #000; transition:all 0.5s; cursor:crosshair;
+        }
+        body.shake { animation:shake 0.5s; }
+        @keyframes shake { 0%,100%{transform:translateX(0);} 10%,30%,50%,70%,90%{transform:translateX(-10px);} 20%,40%,60%,80%{transform:translateX(10px);} }
+        .container { max-width:900px; margin:0 auto; height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:20px; }
+        h1 { font-family:'Nosifer',cursive; font-size:3.5em; text-align:center; margin-bottom:20px; letter-spacing:5px; color:#ff0000; }
+        .subtitle { font-size:1.5em; margin-bottom:40px; opacity:0.9; }
+        .intro { font-size:1.2em; max-width:600px; text-align:center; margin-bottom:50px; line-height:1.6; }
+        .btn { background:linear-gradient(45deg,#8B0000,#DC143C); border:none; color:#fff; padding:15px 40px; font-size:1.3em; font-family:'Creepster',cursive; 
+               margin:10px; border-radius:10px; cursor:pointer; transition:all 0.3s; box-shadow:0 5px 15px rgba(0,0,0,0.5); text-transform:uppercase; letter-spacing:2px; }
+        .btn:hover { transform:scale(1.05); box-shadow:0 8px 25px rgba(220,20,60,0.6); }
+        #game { display:none; text-align:center; width:100%; }
+        #level-img { max-width:400px; max-height:250px; margin:20px auto; border:3px solid #ff0000; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,0.8); }
+        #riddle { font-size:1.5em; max-width:700px; margin:30px auto; line-height:1.6; font-style:italic; }
+        #input { background:rgba(0,0,0,0.7); border:2px solid #ff0000; color:#fff; padding:20px; font-size:1.4em; width:300px; max-width:80%; 
+                 border-radius:10px; text-align:center; font-family:monospace; text-transform:lowercase; }
+        #sanity { display:flex; justify-content:center; margin:20px 0; font-size:2em; }
+        .heart { color:#ff0000; margin:0 5px; transition:color 0.3s; }
+        .heart.lost { color:#666; }
+        #progress { background:rgba(0,0,0,0.5); height:10px; width:400px; max-width:80%; margin:20px auto; border-radius:5px; overflow:hidden; }
+        #progress-bar { background:linear-gradient(90deg,#ff0000,#ffff00); height:100%; width:0%; transition:width 0.5s; }
+        #story { font-size:1.1em; max-width:600px; margin:20px auto; opacity:0.9; }
+        #win, #lose { font-size:2em; font-family:'Creepster',cursive; margin:20px 0; }
+        @media (max-width:768px) { h1{font-size:2.5em;} #riddle{font-size:1.2em;} #input{width:90%;font-size:1.2em;} }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Detective Aash</h1>
+        <div class="subtitle">Mystery Manor Mayhem</div>
+        <div class="intro">You are Detective Aash, fearless investigator. Solve riddles in cursed manor, keep sanity, catch the killer. Horror awaits...</div>
+        <button class="btn" onclick="startGame()">Start Investigation</button>
+        <button class="btn" onclick="alert('Manifesto: Manor hides secrets. Sanity is illusion. Solve or perish. - Dr. Shadow')">Read Manifesto</button>
+        
+        <div id="game">
+            <img id="level-img" src="" alt="Crime Scene">
+            <div id="story"></div>
+            <div id="riddle"></div>
+            <input type="text" id="input" placeholder="Answer..." onkeypress="if(event.key==='Enter') checkAnswer()">
+            <br><br>
+            <button class="btn" onclick="getHint()">Hint (1 sanity)</button>
+            <button class="btn" onclick="checkAnswer()">Submit</button>
+            <div id="sanity"></div>
+            <div id="progress"><div id="progress-bar"></div></div>
+            <button class="btn" onclick="restart()">Restart</button>
+            <div id="win"></div>
+            <div id="lose"></div>
+        </div>
+    </div>
+
+    <audio id="bgm" loop preload="auto"><source src="https://cdn.freesound.org/previews/133/133100_1849577-lq.mp3" type="audio/mpeg"></audio>
+    <audio id="correct"><source src="https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3" type="audio/mpeg"></audio>
+    <audio id="wrong"><source src="https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-fail-notification-946.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        const levels = [
+            {q:"Crumpled note: 'beginning of eternity, end of time/space, beginning of every end, end of every place.' What?", a:"e", h:"Letter E", s:"Aash enters manor. Victim's note.", img:"https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800", bg:"https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=2071"},
+            {q:"8809=6 7111=0 ... 0000=4 → 2581=?", a:"2", h:"Digit loops (8=2, 0=1)", s:"Blood wall code.", img:"https://images.unsplash.com/photo-1505236876815-64a039b8b6f8?w=800", bg:"https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=2070"},
+            {q:"Caesar +3: 'KHOOR'", a:"hello", h:"Shift back 3", s:"Terminal password.", img:"https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800", bg:"https://images.unsplash.com/photo-1540979388789-6cee28a1cdc9?w=2070"},
+            {q:"Mask not Ask, Acid not Cid, Red not Ed, Kill not Ill. Killer name?", a:"mark", h:"M A R K", s:"Floor scratch.", img:"https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800", bg:"https://images.unsplash.com/photo-1564507592333-c9161882eedb?w=2070"},
+            {q:"Always hungry, fed, finger turns red.", a:"fire", h:"Burns", s:"Fireplace clue.", img:"https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800", bg:"https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=2070"},
+            {q:"Head, tail, brown, no legs.", a:"penny", h:"Coin", s:"Under body.", img:"https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=800", bg:"https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=2070"},
+            {q:"Hanging man, puddle water, no chair/rope.", a:"ice", h:"Melted block", s:"Basement murder?", img:"https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800", bg:"https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=2070"},
+            {q:"No siblings, but that man's father is my father's son.", a:"myself", h:"Self", s:"Mirror truth: Dr. Shadow!", img:"https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800", bg:"https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=2071"}
+        ];
+
+        let current = 0, sanity = 5;
+        function startGame(){ document.querySelectorAll('.container > *:not(#game)').forEach(e=>e.style.display='none'); document.getElementById('game').style.display='block'; load(0); document.getElementById('bgm').play().catch(()=>{}); }
+        function load(n){
+            if(n>=levels.length){ document.getElementById('win').innerHTML='🏆 Killer caught! Mark pawn tha... Real: DR. SHADOW! Aash wins!'; hide(); return; }
+            current=n; let l=levels[n];
+            document.getElementById('riddle').textContent=l.q; document.getElementById('story').textContent=l.s;
+            document.getElementById('level-img').src=l.img; document.body.style.background=`linear-gradient(rgba(0,0,0,0.9),rgba(20,0,0,0.95)), url('${l.bg}') center/cover`;
+            document.getElementById('input').value=''; document.getElementById('input').focus(); update();
+        }
+        function checkAnswer(){
+            let ans=document.getElementById('input').value.trim().toLowerCase();
+            if(ans===levels[current].a){ document.getElementById('correct').play(); setTimeout(()=>load(current+1),800); }
+            else{ document.getElementById('wrong').play(); document.body.classList.add('shake'); setTimeout(()=>document.body.classList.remove('shake'),500); sanity--; update(); if(sanity<=0) lose(); }
+        }
+        function getHint(){ if(sanity<=0)return; alert("Hint: "+levels[current].h); sanity--; update(); if(sanity<=0)lose(); }
+        function update(){
+            let h=document.getElementById('sanity'); h.innerHTML=''; for(let i=0;i<5;i++) h.innerHTML+=`<span class="heart${i<sanity?'':' lost'}">💔</span>`;
+            document.getElementById('progress-bar').style.width=(current/levels.length*100)+'%';
+        }
+        function lose(){ document.getElementById('lose').innerHTML='💀 Sanity lost! Shadows win... Game Over.'; hide(); }
+        function hide(){ document.getElementById('riddle').style.display='none'; document.getElementById('input').style.display='none'; document.querySelectorAll('#game button:not([onclick="restart()"])').forEach(b=>b.style.display='none'); }
+        function restart(){ current=0; sanity=5; document.getElementById('win').innerHTML=''; document.getElementById('lose').innerHTML=''; document.getElementById('riddle').style.display='block'; document.getElementById('input').style.display='block'; document.querySelectorAll('#game button').forEach(b=>b.style.display='inline-block'); load(0); }
+    </script>
+</body>
+</html>
